@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-11
+
+### Added
+
+- **Blocked-frame detection.** When a site refuses to be framed (for example in WebKit browsers that enforce `X-Frame-Options` and expose no extension API to relax it), the viewer replaces the blank iframe with an **Open in window** card, so the limitation is visible and one click away from a working preview.
+- A notice that explains the WebKit response-header limitation and points to the open-in-window action.
+
+### Changed
+
+- Documented the WebKit/Search `X-Frame-Options` limitation in the README and clarified that the header-relaxation rule is Chromium-only.
+
 ## [0.1.0] — 2026-12-11
 
 ### Added

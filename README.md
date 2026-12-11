@@ -86,11 +86,13 @@ If you downloaded a release ZIP, unzip it and load the unzipped folder as an unp
 
 Each viewport is an `<iframe>` whose CSS width and height match the selected device. The viewer scales the frame visually with a CSS transform so tall devices fit on screen. A content script in each frame handles proportional scroll sync.
 
-Some sites send `X-Frame-Options: DENY` or a `Content-Security-Policy: frame-ancestors` directive. To preview those sites, the extension adds a **session-only** `declarativeNetRequest` rule that removes those framing headers for **subframe responses inside the preview tab only**. The rule is removed when the tab closes or navigates away.
+Some sites send `X-Frame-Options: DENY` or a `Content-Security-Policy: frame-ancestors` directive. In Chromium, the extension adds a **session-only** `declarativeNetRequest` rule that removes those framing headers for **subframe responses inside the preview tab only**. The rule is removed when the tab closes or navigates away.
 
 That rule is why the extension asks for access to all sites. It is never used to read, collect or transmit page data. If the rule cannot be applied, the viewer still works for sites that allow framing, and the pop-out button is available as a fallback.
 
-If a browser's extension layer cannot scope header rules to a single tab, the viewer falls back to a host-only rule for the site being previewed. The viewer shows a notice when that happens, and the rule is still removed when the preview tab closes or navigates away.
+WebKit browsers (Search, Orion, Safari) do not let extensions rewrite response headers, so the Chromium rule has no effect there. When a frame is blocked, the content script never runs, and the viewer swaps the blank frame for an **Open in window** card. A window is a top-level navigation, so the page always renders — just resize it to test breakpoints.
+
+If a Chromium-based browser's extension layer cannot scope header rules to a single tab, the viewer falls back to a host-only rule for the site being previewed. The viewer shows a notice when that happens, and the rule is still removed when the preview tab closes or navigates away.
 
 ### Permissions
 
@@ -107,6 +109,7 @@ Responsive Lens has no server, no analytics, no accounts and no remote configura
 
 ## Limitations
 
+- **WebKit and X-Frame-Options** — this is the big one. WebKit browsers (Search, Orion, and Safari) enforce `X-Frame-Options` and `frame-ancestors` inside iframes and expose no extension API to override them. Chromium relaxes those headers through `declarativeNetRequest`, but WebKit drops response-header rules, so the same code cannot unblock a page there. The viewer detects this and shows an **Open in window** card on each viewport; a window is a top-level navigation, so it always loads. The paid Responsive Viewer has the same limitation — it uses the same technique.
 - **Frame busting** — a few sites use JavaScript to break out of frames. Use the pop-out button.
 - **Inner scroll containers** — sync scroll follows the page window. Sites that scroll an inner `<div>` may not sync.
 - **Authentication** — some sites block their content inside cross-origin frames even when framing headers are relaxed.

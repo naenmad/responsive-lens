@@ -1074,6 +1074,49 @@ kbd {
   opacity: 1;
 }
 
+.frame-blocked {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(12, 14, 17, 0.94);
+  color: #e7e9ec;
+}
+
+.frame-blocked[hidden] {
+  display: none;
+}
+
+.frame-blocked p {
+  margin: 0;
+  max-width: 26ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b6bcc6;
+}
+
+.frame-blocked-btn {
+  padding: 8px 16px;
+  border: 1px solid #c8f65a;
+  border-radius: 999px;
+  background: #c8f65a;
+  color: #10130a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.frame-blocked-btn:hover {
+  background: #d7ff77;
+}
+
 .shell--phone,
 .shell--tablet {
   --screen-radius: 38px;

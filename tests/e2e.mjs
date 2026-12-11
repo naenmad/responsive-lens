@@ -154,6 +154,12 @@ try {
   const text = await framedFrames[0].evaluate(() => document.body.innerText);
   assert.match(text, /Make room for the work/, "blocked page content is actually visible");
 
+  await page.goto(`chrome-extension://${extensionId}/viewer.html?url=${encodeURIComponent("http://127.0.0.1:1/")}`);
+  await page.waitForSelector(".device.is-loaded", { timeout: 15000 });
+  await page.waitForTimeout(4200);
+  assert.equal(await page.locator(".frame-blocked:not([hidden])").count(), 3, "unreachable frames show the blocked overlay");
+  assert.equal(await page.locator("#frame-notice").evaluate((node) => node.hidden), false, "blocked frames show the notice");
+
   assert.deepEqual(errors, [], "no page errors");
 
   if (shouldScreenshot) {

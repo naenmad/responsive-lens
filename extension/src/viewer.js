@@ -55,7 +55,8 @@ const state = {
   toastTimer: 0,
   suppressScrollUntil: 0,
   lastFitScale: 1,
-  noticeDismissed: false
+  noticeDismissed: false,
+  blockTimers: new Map()
 };
 
 function el(tag, attributes = {}, ...children) {
@@ -111,9 +112,13 @@ function setStatus(text) {
 
 function showFrameNotice(kind, host = "") {
   if (state.noticeDismissed) return;
-  noticeText.textContent = kind === "host"
-    ? `This browser cannot scope the framing rule to one tab. The rule applies only to ${host || "this site"} and is removed when this preview tab closes.`
-    : "This browser could not relax frame headers. Sites that refuse to be embedded may stay blank. Use the pop-out button on a viewport.";
+  if (kind === "blocked") {
+    noticeText.textContent = "This site sends X-Frame-Options or frame-ancestors, which this browser enforces inside iframes and no extension can override. Use the open-in-window button on a viewport to preview it.";
+  } else if (kind === "host") {
+    noticeText.textContent = `This browser cannot scope the framing rule to one tab. The rule applies only to ${host || "this site"} and is removed when this preview tab closes.`;
+  } else {
+    noticeText.textContent = "This browser could not relax frame headers. Sites that refuse to be embedded may stay blank. Use the pop-out button on a viewport.";
+  }
   frameNotice.hidden = false;
 }
 
@@ -351,6 +356,8 @@ async function loadUrl(raw, options = {}) {
 }
 
 function renderFrames() {
+  for (const timer of state.blockTimers.values()) window.clearTimeout(timer);
+  state.blockTimers.clear();
   frames.replaceChildren();
   if (!state.settings.url) {
     updateCounts();
@@ -436,13 +443,37 @@ function appendFrame(entry, device) {
     loading: "eager",
     allow: "fullscreen"
   });
+  const blocked = el("div", { class: "frame-blocked", hidden: true },
+    el("p", { text: "This site refuses to be embedded in this browser." }),
+    el("button", {
+      type: "button",
+      class: "frame-blocked-btn",
+      text: "Open in window",
+      onclick: () => popoutFrame(device, entry)
+    })
+  );
   iframe.addEventListener("load", () => {
     article.classList.add("is-loaded");
+    article.classList.remove("is-blocked");
+    blocked.hidden = true;
     if (state.settings.sync) postToFrame(iframe, "enable");
     refreshStatus();
+    // The content script posts "hello" only when the real page is in the frame.
+    // A blocked page renders an error document instead, so silence means the
+    // site refused to be framed. Turn the blank frame into an actionable card.
+    const previous = state.blockTimers.get(article);
+    if (previous) window.clearTimeout(previous);
+    const timer = window.setTimeout(() => {
+      state.blockTimers.delete(article);
+      if (!article.isConnected || article.classList.contains("is-reachable")) return;
+      article.classList.add("is-blocked");
+      blocked.hidden = false;
+      showFrameNotice("blocked");
+    }, 3500);
+    state.blockTimers.set(article, timer);
   });
 
-  screen.append(iframe);
+  screen.append(iframe, blocked);
 
   if (device.cutout) {
     screen.append(el("span", { class: `cutout cutout--${device.cutout}` }));
@@ -793,6 +824,18 @@ function onFrameScroll(event) {
   if (!source) return;
 
   if (data.action === "hello") {
+    const article = source.closest(".device");
+    if (article) {
+      article.classList.add("is-reachable");
+      article.classList.remove("is-blocked");
+      const timer = state.blockTimers.get(article);
+      if (timer) {
+        window.clearTimeout(timer);
+        state.blockTimers.delete(article);
+      }
+      const overlay = article.querySelector(".frame-blocked");
+      if (overlay) overlay.hidden = true;
+    }
     if (state.settings.sync) postToFrame(source, "enable");
     return;
   }
