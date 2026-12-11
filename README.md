@@ -42,7 +42,7 @@ No account. No build step. No analytics. MIT licensed.
 
 ### Chrome, Edge, Brave, Arc, Vivaldi
 
-1. Download or clone this repository.
+1. [Download the latest release](https://github.com/naenmad/responsive-lens/releases/latest) and unzip it, or clone this repository.
 2. Open `chrome://extensions` (or `edge://extensions`, etc.).
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the `extension/` folder.
