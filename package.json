@@ -1,6 +1,6 @@
 {
   "name": "responsive-lens",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Open-source multi-viewport responsive design tester for Chrome and WebKit browsers with Chrome extension support.",
   "type": "module",
   "private": true,

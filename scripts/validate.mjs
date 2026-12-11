@@ -16,6 +16,7 @@ assert.equal(manifest.version, pkg.version, "manifest and package versions must 
 assert.ok(manifest.background && manifest.background.service_worker, "a service worker is required");
 assert.ok(Array.isArray(manifest.permissions), "permissions must be an array");
 assert.ok(manifest.permissions.includes("declarativeNetRequest"), "declarativeNetRequest is required");
+assert.ok(manifest.permissions.includes("contextMenus"), "contextMenus is required for the right-click entry");
 assert.ok(Array.isArray(manifest.host_permissions), "host_permissions must be an array");
 assert.ok(manifest.host_permissions.some((value) => value === "http://*/*"), "http host permission");
 assert.ok(manifest.host_permissions.some((value) => value === "https://*/*"), "https host permission");

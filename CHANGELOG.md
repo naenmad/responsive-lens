@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] — 2026-12-11
+
+### Added
+
+- **Right-click entry.** Choose **Open in Responsive Lens** from the page or link context menu to preview the current page or a link's target, reusing an existing viewer tab when one is open.
+
 ## [0.2.0] — 2026-12-11
 
 ### Added

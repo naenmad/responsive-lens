@@ -34,7 +34,7 @@ No account. No build step. No analytics. MIT licensed.
 - **Rotate, zoom, fit** — fit everything to the window or inspect at 100% and scroll.
 - **Proportional sync scrolling** — scroll one viewport, and the others follow.
 - **Pop out** any viewport into a window sized for that device when a site refuses to be framed.
-- **Open the current tab** in one click, reload all frames with `R`.
+- **Open the current tab** in one click, or **right-click → Open in Responsive Lens** on any page or link. Reload all frames with `R`.
 - **Remembers your setup** locally: URL, selected devices, orientation, zoom and sync preference.
 - **Keyboard friendly** and dependency-free at runtime.
 
@@ -54,7 +54,7 @@ There is no build step. The `extension/` folder is the extension.
 
 Open the browser's extension manager, enable developer mode, and choose **Load unpacked** / **Install extension from folder**, then select the `extension/` folder.
 
-Responsive Lens avoids `chrome.debugger`, side panels and other Chromium-only surfaces on purpose. It uses `tabs`, `storage`, `declarativeNetRequest` and content scripts, which are supported by the Chrome extension compatibility layer in WebKit browsers.
+Responsive Lens avoids `chrome.debugger`, side panels and other Chromium-only surfaces on purpose. It uses `tabs`, `storage`, `contextMenus`, `declarativeNetRequest` and content scripts, which are supported by the Chrome extension compatibility layer in WebKit browsers.
 
 > Safari itself is not supported directly: Safari uses a different extension package format. The core code is plain web technology, so a Safari port is possible.
 
@@ -70,6 +70,8 @@ If you downloaded a release ZIP, unzip it and load the unzipped folder as an unp
 4. Use **Sync scroll** to compare sections across viewports.
 5. Use **Fit** to fit viewports to the window, or `+` / `−` to zoom.
 6. If a site stays blank in a frame, click the **pop-out** button on that device. It opens the URL in a window sized to the device.
+
+You can also **right-click anywhere on a page** (or on a link) and choose **Open in Responsive Lens**. It opens the current page — or the link's target — in the viewer, reusing an existing viewer tab when one is open.
 
 ### Keyboard shortcuts
 
@@ -100,6 +102,7 @@ If a Chromium-based browser's extension layer cannot scope header rules to a sin
 | --- | --- |
 | `tabs` | Read the current tab's URL and open a device-sized popup window. |
 | `storage` | Remember devices, URL and preferences locally. |
+| `contextMenus` | Add the **Open in Responsive Lens** right-click entry. |
 | `declarativeNetRequest` | Apply the temporary framing-header rule described above. |
 | Host access (`http://*/*`, `https://*/*`) | Inject the scroll-sync content script and let the temporary rule match the previewed site. |
 

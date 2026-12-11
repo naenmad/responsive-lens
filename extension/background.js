@@ -141,8 +141,7 @@ async function focusTab(tab) {
   }
 }
 
-chrome.action.onClicked.addListener(async (tab) => {
-  const sourceUrl = tab && isHttpUrl(tab.url) ? tab.url : "";
+async function openViewerForUrl(sourceUrl) {
   const openViewers = await viewerTabs();
 
   if (openViewers.length) {
@@ -161,7 +160,37 @@ chrome.action.onClicked.addListener(async (tab) => {
 
   const query = sourceUrl ? `?url=${encodeURIComponent(sourceUrl)}` : "";
   await chrome.tabs.create({ url: chrome.runtime.getURL(VIEWER_PAGE) + query });
+}
+
+chrome.action.onClicked.addListener(async (tab) => {
+  const sourceUrl = tab && isHttpUrl(tab.url) ? tab.url : "";
+  await openViewerForUrl(sourceUrl);
 });
+
+const CONTEXT_MENU_ID = "responsive-lens-open";
+
+function createContextMenu() {
+  if (!chrome.contextMenus) return;
+  chrome.contextMenus.removeAll(() => {
+    try {
+      chrome.contextMenus.create({
+        id: CONTEXT_MENU_ID,
+        title: "Open in Responsive Lens",
+        contexts: ["page", "frame", "link"]
+      });
+    } catch {
+      // The item may already exist if removeAll failed.
+    }
+  });
+}
+
+if (chrome.contextMenus) {
+  chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId !== CONTEXT_MENU_ID) return;
+    const sourceUrl = info.linkUrl || info.frameUrl || (tab && tab.url) || "";
+    await openViewerForUrl(isHttpUrl(sourceUrl) ? sourceUrl : "");
+  });
+}
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   releaseFrameHeaders(tabId);
@@ -175,10 +204,12 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   clearPreviewRules();
+  createContextMenu();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   clearPreviewRules();
+  createContextMenu();
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
