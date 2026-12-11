@@ -1,5 +1,6 @@
 import {
   DEVICE_GROUPS,
+  chromeFor,
   metricsFor,
   orientedSize,
   resolveDevice,
@@ -399,12 +400,13 @@ function renderFrames() {
 function appendFrame(entry, device) {
   const dims = orientedSize(device, entry.orientation);
   const metrics = metricsFor(device);
+  const chrome = chromeFor(device);
   const shell = shellFor(device);
-  const topInset = metrics.top || 0;
-  const bottomInset = metrics.bottom || 0;
+  const topInset = chrome.top || 0;
+  const bottomInset = chrome.bottom || 0;
   const screenHeight = dims.height - topInset - bottomInset;
   const outerWidth = dims.width + metrics.pad * 2;
-  const outerHeight = dims.height + metrics.pad * 2 + metrics.chrome;
+  const outerHeight = dims.height + metrics.pad * 2;
 
   const article = el("article", {
     class: `device${entry.orientation === "landscape" ? " is-landscape" : ""}`,
@@ -456,13 +458,12 @@ function appendFrame(entry, device) {
   );
 
   const frame = el("div", {
-    class: `device-frame shell--${shell} ${metrics.pad ? "is-padded" : "is-chrome"}`
+    class: `device-frame shell--${shell} is-padded`
   });
   frame.style.setProperty("--w", `${dims.width}px`);
   frame.style.setProperty("--h", `${dims.height}px`);
   frame.style.setProperty("--screen-h", `${screenHeight}px`);
   frame.style.setProperty("--pad", `${metrics.pad}px`);
-  frame.style.setProperty("--chrome-h", `${metrics.chrome}px`);
   frame.style.setProperty("--top-h", `${topInset}px`);
   frame.style.setProperty("--bottom-h", `${bottomInset}px`);
   frame.style.setProperty("--scale", "1");
@@ -506,17 +507,11 @@ function appendFrame(entry, device) {
 
   screen.append(iframe, blocked);
 
-  if (device.kind === "phone") {
-    frame.append(phoneTopChrome(device.cutout), screen, phoneBottomChrome());
-  } else {
-    if (device.cutout) {
-      screen.append(el("span", { class: `cutout cutout--${device.cutout}` }));
-    }
-    if (metrics.chrome) {
-      frame.append(browserBar(device));
-    }
-    frame.append(screen);
-  }
+  const topChrome = buildTopChrome(device, chrome.style);
+  const bottomChrome = buildBottomChrome(chrome.style);
+  if (topChrome) frame.append(topChrome);
+  frame.append(screen);
+  if (bottomChrome) frame.append(bottomChrome);
 
   const scaler = el("div", { class: "device-scaler" }, frame);
   article.append(head, scaler);
@@ -524,35 +519,41 @@ function appendFrame(entry, device) {
   frames.append(article);
 }
 
-function browserBar() {
-  const pill = el("span", { class: "address-pill" },
-    el("span", { text: prettyUrl(state.settings.url) })
-  );
-  return el("div", { class: "browser-bar" },
-    el("span", { class: "traffic", html: "<i></i><i></i><i></i>" }),
-    pill
-  );
+// Browser chrome for each platform. It is carved out of the device height so
+// the page is never covered and every shell keeps its real outer proportions.
+function buildTopChrome(device, style) {
+  const cutout = device.cutout
+    ? el("span", { class: `cutout cutout--${device.cutout}` })
+    : null;
+  const top = (variant, ...parts) =>
+    el("div", { class: `chrome-top chrome--${variant}`, "aria-hidden": "true" },
+      ...[cutout, ...parts].filter(Boolean));
+
+  if (style === "ios") return top("ios", statusBar("ios"), safariTopBar());
+  if (style === "android") return top("android", statusBar("android"), androidToolbar());
+  if (style === "ipados") return top("ipados", statusBar("ios"), tabletToolbar("ios"));
+  if (style === "android-tablet") return top("android-tablet", statusBar("android"), tabletToolbar("android"));
+  if (style === "macos") return top("macos", macWindowBar());
+  return top("windows", windowsWindowBar());
 }
 
-// Faux iOS status bar and Safari chrome. They sit above and below the iframe,
-// carved out of the device height, so the page is never covered and the frame
-// keeps the device's real outer proportions.
-function phoneTopChrome(cutout) {
-  const parts = [];
-  if (cutout) parts.push(el("span", { class: `cutout cutout--${cutout}` }));
-  parts.push(statusBar(), safariTopBar());
-  return el("div", { class: "phone-top", "aria-hidden": "true" }, ...parts);
+function buildBottomChrome(style) {
+  if (style === "ios") {
+    return el("div", { class: "chrome-bottom chrome--ios", "aria-hidden": "true" },
+      safariBottomBar(),
+      el("span", { class: "home-bar" })
+    );
+  }
+  if (style === "android") {
+    return el("div", { class: "chrome-bottom chrome--android", "aria-hidden": "true" },
+      el("span", { class: "gesture-bar" })
+    );
+  }
+  return null;
 }
 
-function phoneBottomChrome() {
-  return el("div", { class: "phone-bottom", "aria-hidden": "true" },
-    safariBottomBar(),
-    el("span", { class: "home-bar" })
-  );
-}
-
-function statusBar() {
-  return el("div", { class: "status-bar", "aria-hidden": "true" },
+function statusBar(variant) {
+  return el("div", { class: `status-bar status-bar--${variant}`, "aria-hidden": "true" },
     el("span", { class: "status-time", text: "9:41" }),
     el("span", {
       class: "status-icons",
@@ -561,13 +562,15 @@ function statusBar() {
   );
 }
 
-function safariTopBar() {
-  return el("div", { class: "safari-top", "aria-hidden": "true" },
-    el("span", { class: "safari-pill" },
-      el("span", { class: "safari-secure", html: icon("i-lock") }),
-      el("span", { class: "safari-url", text: prettyUrl(state.settings.url) })
-    )
+function securePill(extraClass = "") {
+  return el("span", { class: `safari-pill ${extraClass}`.trim() },
+    el("span", { class: "safari-secure", html: icon("i-lock") }),
+    el("span", { class: "safari-url", text: prettyUrl(state.settings.url) })
   );
+}
+
+function safariTopBar() {
+  return el("div", { class: "safari-top", "aria-hidden": "true" }, securePill());
 }
 
 function safariBottomBar() {
@@ -578,6 +581,67 @@ function safariBottomBar() {
     button("i-share"),
     button("i-book"),
     button("i-copy")
+  );
+}
+
+function androidToolbar() {
+  return el("div", { class: "android-toolbar", "aria-hidden": "true" },
+    el("span", { class: "android-omnibox" }, securePill("android-pill")),
+    el("span", { class: "android-tabcount", text: "1" }),
+    el("span", { class: "android-menu", html: icon("i-dots") })
+  );
+}
+
+function tabletToolbar(os) {
+  const button = (name) => el("span", { class: "safari-btn", html: icon(name) });
+  const trailing = os === "android"
+    ? [el("span", { class: "android-tabcount", text: "1" }), el("span", { class: "android-menu", html: icon("i-dots") })]
+    : [button("i-share"), button("i-book"), button("i-copy")];
+  return el("div", { class: `tablet-toolbar tablet-toolbar--${os}`, "aria-hidden": "true" },
+    button("i-chevron-left"),
+    button("i-chevron-right"),
+    securePill("tablet-pill"),
+    ...trailing
+  );
+}
+
+function macWindowBar() {
+  return el("div", { class: "mac-bar", "aria-hidden": "true" },
+    el("span", { class: "traffic" }, el("i"), el("i"), el("i")),
+    el("span", { class: "mac-nav", html: `${icon("i-chevron-left")}${icon("i-chevron-right")}` }),
+    el("span", { class: "mac-address" },
+      el("span", { class: "safari-secure", html: icon("i-lock") }),
+      el("span", { class: "safari-url", text: prettyUrl(state.settings.url) })
+    ),
+    el("span", { class: "mac-actions", html: `${icon("i-share")}${icon("i-plus")}${icon("i-tab")}` })
+  );
+}
+
+function windowsWindowBar() {
+  const control = (name, extra = "") =>
+    el("span", { class: `win-ctl${extra}`, html: icon(name) });
+  return el("div", { class: "win-chrome", "aria-hidden": "true" },
+    el("div", { class: "win-tabstrip" },
+      el("span", { class: "win-tab" },
+        el("span", { class: "win-favicon", html: icon("i-globe") }),
+        el("span", { class: "win-tab-title", text: hostOf(state.settings.url) || "New Tab" }),
+        el("span", { class: "win-tab-close", html: icon("i-close") })
+      ),
+      el("span", { class: "win-tab-add", html: icon("i-plus") }),
+      el("span", { class: "win-window-controls" },
+        control("i-minus"),
+        control("i-square"),
+        control("i-close", " win-ctl--close")
+      )
+    ),
+    el("div", { class: "win-toolbar" },
+      el("span", { class: "win-nav", html: `${icon("i-chevron-left")}${icon("i-chevron-right")}${icon("i-reload")}` }),
+      el("span", { class: "win-omnibox" },
+        el("span", { class: "safari-secure", html: icon("i-lock") }),
+        el("span", { class: "safari-url", text: prettyUrl(state.settings.url) })
+      ),
+      el("span", { class: "win-actions", html: `${icon("i-star")}${icon("i-dots")}` })
+    )
   );
 }
 
@@ -645,6 +709,7 @@ async function captureFrame(article, device, entry) {
 function updateFrame(article, device, entry) {
   const dims = orientedSize(device, entry.orientation);
   const metrics = metricsFor(device);
+  const chrome = chromeFor(device);
   const frame = article.querySelector(".device-frame");
   if (!frame) return;
 
@@ -655,10 +720,10 @@ function updateFrame(article, device, entry) {
 
   frame.style.setProperty("--w", `${dims.width}px`);
   frame.style.setProperty("--h", `${dims.height}px`);
-  frame.style.setProperty("--screen-h", `${dims.height - (metrics.top || 0) - (metrics.bottom || 0)}px`);
+  frame.style.setProperty("--screen-h", `${dims.height - (chrome.top || 0) - (chrome.bottom || 0)}px`);
   article._metrics = {
     outerWidth: dims.width + metrics.pad * 2,
-    outerHeight: dims.height + metrics.pad * 2 + metrics.chrome
+    outerHeight: dims.height + metrics.pad * 2
   };
 }
 

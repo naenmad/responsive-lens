@@ -5,8 +5,10 @@ import {
   ALL_DEVICES,
   DEFAULT_DEVICE_IDS,
   DEVICE_GROUPS,
+  chromeFor,
   metricsFor,
   orientedSize,
+  osFor,
   resolveDevice,
   shellFor
 } from "../extension/src/devices.js";
@@ -21,6 +23,7 @@ test("device presets have unique ids and valid dimensions", () => {
     assert.ok(Number.isFinite(device.width) && device.width >= 120, `${device.id} width`);
     assert.ok(Number.isFinite(device.height) && device.height >= 120, `${device.id} height`);
     assert.ok(["phone", "tablet", "laptop", "desktop"].includes(device.kind), `${device.id} kind`);
+    assert.ok(["ios", "android", "macos", "windows"].includes(device.os), `${device.id} os`);
   }
 });
 
@@ -48,8 +51,22 @@ test("shell metrics match the device kind and custom fallback", () => {
   assert.equal(shellFor({ kind: "unknown" }), "custom");
   assert.equal(metricsFor({ kind: "phone" }).pad, 12);
   assert.equal(metricsFor({ kind: "tablet" }).pad, 16);
-  assert.equal(metricsFor({ kind: "laptop" }).chrome, 34);
-  assert.equal(metricsFor({ kind: "custom" }).chrome, 34);
+  assert.equal(metricsFor({ kind: "laptop" }).pad, 10);
+  assert.equal(metricsFor({ kind: "custom" }).pad, 10);
+});
+
+test("chrome style follows the device platform", () => {
+  assert.equal(chromeFor({ kind: "phone", os: "ios" }).style, "ios");
+  assert.equal(chromeFor({ kind: "phone", os: "android" }).style, "android");
+  assert.equal(chromeFor({ kind: "tablet", os: "ios" }).style, "ipados");
+  assert.equal(chromeFor({ kind: "tablet", os: "android" }).style, "android-tablet");
+  assert.equal(chromeFor({ kind: "laptop", os: "macos" }).style, "macos");
+  assert.equal(chromeFor({ kind: "desktop", os: "windows" }).style, "windows");
+  assert.equal(osFor({ kind: "phone", os: "android" }), "android");
+  assert.equal(osFor({ kind: "laptop" }), "windows");
+  assert.equal(chromeFor({ kind: "phone", os: "ios" }).top, 88);
+  assert.ok(chromeFor({ kind: "phone", os: "ios" }).bottom > 0);
+  assert.equal(chromeFor({ kind: "tablet", os: "android" }).bottom, 0);
 });
 
 test("custom devices can be resolved alongside presets", () => {

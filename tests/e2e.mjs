@@ -96,9 +96,15 @@ try {
   const devices = await page.locator(".device").count();
   assert.equal(devices, 3, "three default viewports should render");
   assert.equal(await page.locator(".device.is-loaded").count(), 3, "all viewports should load");
-  assert.equal(await page.locator(".device .status-bar").count(), 1, "the phone shows a status bar");
-  assert.equal(await page.locator(".device .safari-top").count(), 1, "the phone shows a Safari address bar");
-  assert.equal(await page.locator(".device .safari-bottom").count(), 1, "the phone shows a browser toolbar");
+  const iphone = page.locator('.device[data-device-id="iphone-15-pro"]');
+  assert.equal(await iphone.locator(".status-bar").count(), 1, "the iPhone shows a status bar");
+  assert.equal(await iphone.locator(".safari-top").count(), 1, "the iPhone shows a Safari address bar");
+  assert.equal(await iphone.locator(".safari-bottom").count(), 1, "the iPhone shows a Safari toolbar");
+  const ipad = page.locator('.device[data-device-id="ipad-air"]');
+  assert.equal(await ipad.locator(".status-bar").count(), 1, "the iPad shows a status bar");
+  assert.equal(await ipad.locator(".tablet-toolbar").count(), 1, "the iPad shows a Safari tablet toolbar");
+  const macbook = page.locator('.device[data-device-id="macbook-air-13"]');
+  assert.equal(await macbook.locator(".mac-bar").count(), 1, "the MacBook shows macOS window chrome");
   assert.ok(
     await page.locator('.device [aria-label^="Save a screenshot"]').count() === 3,
     "every viewport offers a screenshot button"

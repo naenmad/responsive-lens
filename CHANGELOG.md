@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-11
+
+### Added
+
+- **Per-platform browser chrome.** Chrome now follows the device's operating system instead of drawing Safari everywhere:
+  - iPhones: iOS status bar, notch / Dynamic Island, Safari address pill, bottom Safari toolbar.
+  - Android phones (Pixel, Galaxy): punch-hole status bar, Chrome omnibox, tab counter, overflow menu and Android gesture bar.
+  - iPads: iPadOS status bar, camera dot and a Safari tablet toolbar.
+  - Android tablets (Galaxy Tab): status bar and a Chrome tablet toolbar.
+  - MacBooks: monitor bezel with camera, plus a macOS Safari window (traffic lights, address field, share/add/tab buttons).
+  - Windows laptops and desktops: monitor bezel, plus a Chrome window with tab strip, omnibox and minimize/maximize/close controls.
+- `os` metadata on every device preset and a `chromeFor()` helper that maps it to the right chrome and insets.
+
+### Changed
+
+- Browser chrome is now carved out of the device height for laptops and desktops too, so the outer dimensions stay realistic and the page is never covered.
+- Laptops, desktops and custom sizes gained a monitor bezel.
+
 ## [0.3.0] — 2026-12-11
 
 ### Added

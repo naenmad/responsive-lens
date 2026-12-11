@@ -28,9 +28,9 @@ No account. No build step. No analytics. MIT licensed.
 
 ## Features
 
-- **Real multi-viewport previews** — each device is a real iframe at its CSS width, not a fake resize. On phones the height is the usable screen area below the status bar and browser toolbar, matching Safari.
+- **Real multi-viewport previews** — each device is a real iframe at its CSS width, not a fake resize. Heights are the usable screen area below the browser chrome, as they are on a real device.
 - **22 device presets** across phones, tablets, laptops and desktops, plus unlimited custom sizes.
-- **Realistic device shells** — phones get a faux iOS status bar (time, signal, Wi‑Fi, battery), a translucent Safari-style address pill, a bottom toolbar, and a metallic bezel with a notch or Dynamic Island. Laptops and desktops get browser chrome.
+- **Per-platform device shells** — iPhones draw an iOS status bar, Dynamic Island or notch, a Safari address pill and a bottom toolbar. Android phones draw a punch-hole status bar, a Chrome omnibox, a tab counter and the Android gesture bar. iPads and Android tablets get their own status bar and browser toolbar, and laptops/desktops get a monitor bezel plus a real macOS Safari or Windows Chrome window (tabs, omnibox and window controls).
 - **Screenshot button** — capture a viewport and download a PNG named after the device and its size (Chromium-based browsers; see limitations).
 - **Collapsible sidebar** — hide the device list (or press `[`) to give the viewports the whole window.
 - **Rotate, zoom, fit** — fit everything to the window or inspect at 100% and scroll.
@@ -90,7 +90,7 @@ You can also **right-click anywhere on a page** (or on a link) and choose **Open
 
 ## How it works
 
-Each viewport is an `<iframe>` whose CSS width matches the selected device. Phone shells carve a faux status bar and Safari-style toolbar out of the device height, so the iframe gets the usable screen area (the size label still shows the device's nominal resolution). The viewer scales the frame visually with a CSS transform so tall devices fit on screen. A content script in each frame handles proportional scroll sync.
+Each viewport is an `<iframe>` whose CSS width matches the selected device. Device shells carve the platform's status bar and browser chrome out of the device height, so the iframe gets the usable screen area (the size label still shows the device's nominal resolution). The browser chrome follows the device's operating system: Safari on iPhones and iPads, Chrome on Pixel and Galaxy devices, and a macOS Safari or Windows Chrome window on laptops and desktops. The viewer scales the frame visually with a CSS transform so tall devices fit on screen. A content script in each frame handles proportional scroll sync.
 
 Some sites send `X-Frame-Options: DENY` or a `Content-Security-Policy: frame-ancestors` directive. In Chromium, the extension adds a **session-only** `declarativeNetRequest` rule that removes those framing headers for **subframe responses inside the preview tab only**. The rule is removed when the tab closes or navigates away.
 

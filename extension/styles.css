@@ -1018,6 +1018,7 @@ kbd {
 
 .device-frame {
   position: relative;
+  --screen-radius: 0;
   transform: scale(var(--scale, 1));
   transform-origin: top left;
   will-change: transform;
@@ -1185,12 +1186,26 @@ kbd {
 .shell--desktop,
 .shell--custom {
   overflow: hidden;
-  border-radius: 11px;
+  border-radius: 13px;
   background: #15171b;
   box-shadow:
     inset 0 0 0 1px var(--line-strong),
     0 35px 70px -28px rgba(0, 0, 0, 0.95),
     0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.shell--laptop::before {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  z-index: 7;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #3c4249;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+  content: "";
+  transform: translateX(-50%);
 }
 
 .browser-bar {
@@ -1306,16 +1321,29 @@ kbd {
   transform: translateX(-50%);
 }
 
-/* Faux iOS status bar and Safari chrome, stacked above and below the iframe. */
+/* Browser chrome, carved above and below the iframe. */
+
+.screen {
+  height: var(--screen-h);
+}
 
 .shell--phone .screen {
-  height: var(--screen-h);
   border-radius: 0;
   box-shadow: none;
 }
 
-.phone-top,
-.phone-bottom {
+.shell--tablet .screen {
+  border-radius: 0 0 var(--screen-radius) var(--screen-radius);
+}
+
+.shell--laptop .screen,
+.shell--desktop .screen,
+.shell--custom .screen {
+  border-radius: 0;
+}
+
+.chrome-top,
+.chrome-bottom {
   position: relative;
   display: flex;
   flex: none;
@@ -1324,18 +1352,32 @@ kbd {
   width: 100%;
   overflow: hidden;
   pointer-events: none;
+  color: #1b1d21;
+}
+
+.chrome-top {
+  height: var(--top-h);
+  border-radius: var(--screen-radius, 0) var(--screen-radius, 0) 0 0;
   background: linear-gradient(#fbfbfc, #eceef1);
 }
 
-.phone-top {
-  height: var(--top-h);
-  border-radius: var(--screen-radius) var(--screen-radius) 0 0;
+.chrome-bottom {
+  height: var(--bottom-h);
+  border-radius: 0 0 var(--screen-radius, 0) var(--screen-radius, 0);
+  background: linear-gradient(#eceef1, #fbfbfc);
 }
 
-.phone-bottom {
-  height: var(--bottom-h);
-  border-radius: 0 0 var(--screen-radius) var(--screen-radius);
-  background: linear-gradient(#eceef1, #fbfbfc);
+.chrome--android,
+.chrome--android-tablet {
+  background: #fff;
+}
+
+.chrome--macos {
+  background: linear-gradient(#f5f5f6, #e8e8ea);
+}
+
+.chrome--windows {
+  background: #dee1e6;
 }
 
 .status-bar {
@@ -1346,11 +1388,25 @@ kbd {
   box-sizing: border-box;
   height: 44px;
   padding: 11px 26px 0;
-  color: #1b1d21;
   font-size: 14px;
   font-weight: 650;
   letter-spacing: 0.2px;
   font-variant-numeric: tabular-nums;
+}
+
+.chrome--android .status-bar {
+  height: 30px;
+  padding: 7px 18px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.chrome--ipados .status-bar,
+.chrome--android-tablet .status-bar {
+  height: 26px;
+  padding: 5px 16px 0;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .status-icons {
@@ -1376,7 +1432,6 @@ kbd {
   box-sizing: border-box;
   margin: 0 10px;
   border-radius: 16px;
-  background: rgba(118, 124, 134, 0.13);
   color: #3a3f46;
 }
 
@@ -1384,6 +1439,14 @@ kbd {
   justify-content: center;
   height: 44px;
   padding: 0 12px;
+  background: rgba(118, 124, 134, 0.13);
+}
+
+.safari-bottom {
+  justify-content: space-around;
+  height: 44px;
+  padding: 0 16px;
+  background: rgba(118, 124, 134, 0.13);
 }
 
 .safari-pill {
@@ -1418,12 +1481,6 @@ kbd {
   white-space: nowrap;
 }
 
-.safari-bottom {
-  justify-content: space-around;
-  height: 44px;
-  padding: 0 16px;
-}
-
 .safari-btn {
   display: flex;
   align-items: center;
@@ -1435,7 +1492,284 @@ kbd {
   height: 19px;
 }
 
-.phone-bottom .home-bar {
+/* Android / Chrome */
+
+.android-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 10px;
+}
+
+.android-omnibox {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #f1f3f4;
+  box-shadow: inset 0 0 0 1px rgba(60, 64, 67, 0.18);
+  color: #3c4043;
+  font-size: 12.5px;
+}
+
+.android-omnibox .android-pill {
+  flex: 1;
+  justify-content: flex-start;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.android-tabcount {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.5px #5f6368;
+  color: #3c4043;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.android-menu {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: #5f6368;
+}
+
+.android-menu svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Tablets */
+
+.tablet-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 12px;
+}
+
+.tablet-toolbar--android {
+  height: 56px;
+}
+
+.tablet-pill {
+  flex: 1;
+  height: 30px;
+  background: rgba(118, 124, 134, 0.14);
+}
+
+/* macOS window */
+
+.mac-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: var(--top-h);
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.mac-bar .traffic i {
+  width: 11px;
+  height: 11px;
+}
+
+.mac-nav,
+.mac-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #5b5f66;
+}
+
+.mac-nav svg,
+.mac-actions svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mac-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #4a4e55;
+  font-size: 11.5px;
+}
+
+/* Windows / Chrome */
+
+.win-chrome {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: var(--top-h);
+}
+
+.win-tabstrip {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 6px 0 0 8px;
+  background: #dee1e6;
+}
+
+.win-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  max-width: 230px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color: #3c4043;
+  font-size: 11.5px;
+}
+
+.win-favicon {
+  display: flex;
+  flex: none;
+}
+
+.win-favicon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.win-tab-title {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.win-tab-close {
+  display: flex;
+  flex: none;
+}
+
+.win-tab-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+.win-tab-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 28px;
+  margin: 0 6px 2px;
+  color: #5f6368;
+}
+
+.win-tab-add svg {
+  width: 14px;
+  height: 14px;
+}
+
+.win-window-controls {
+  display: flex;
+  height: 100%;
+  margin-left: auto;
+}
+
+.win-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 100%;
+  color: #5f6368;
+}
+
+.win-ctl svg {
+  width: 12px;
+  height: 12px;
+}
+
+.win-ctl--close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+.win-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: #fff;
+}
+
+.win-nav,
+.win-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #5f6368;
+}
+
+.win-nav svg,
+.win-actions svg {
+  width: 16px;
+  height: 16px;
+}
+
+.win-omnibox {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #f1f3f4;
+  color: #3c4043;
+  font-size: 12px;
+}
+
+/* Bottom chrome */
+
+.chrome-bottom .home-bar {
   position: static;
   flex: none;
   margin: 4px auto 0;
@@ -1444,10 +1778,19 @@ kbd {
   transform: none;
 }
 
-.phone-top .cutout--island { top: 9px; }
-.phone-top .cutout--notch { top: 0; }
-.phone-top .cutout--punch { top: 13px; }
-.phone-top .cutout--camera { top: 13px; }
+.gesture-bar {
+  flex: none;
+  width: 108px;
+  height: 4px;
+  margin: 9px auto 0;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.chrome-top .cutout--island { top: 9px; }
+.chrome-top .cutout--notch { top: 0; }
+.chrome-top .cutout--punch { top: 12px; }
+.chrome-top .cutout--camera { top: 9px; }
 
 .device.is-landscape .cutout {
   display: none;
