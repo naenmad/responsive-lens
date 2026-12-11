@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { readFile, mkdtemp, rm, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+import { chromium } from "playwright";
+
+const root = path.resolve(import.meta.dirname, "..");
+const extensionPath = path.join(root, "extension");
+const demoPath = path.join(root, "demo");
+const shouldScreenshot = process.argv.includes("--screenshot");
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon"
+};
+
+function startServer({ frameHeaders = false } = {}) {
+  const server = http.createServer(async (request, response) => {
+    try {
+      const parsed = new URL(request.url, "http://127.0.0.1");
+      let relative = decodeURIComponent(parsed.pathname);
+      if (relative.endsWith("/")) relative += "index.html";
+      const file = path.join(demoPath, path.normalize(relative).replace(/^(\.\.[/\\])+/, ""));
+      if (!file.startsWith(demoPath)) throw new Error("outside root");
+      const info = await stat(file);
+      if (!info.isFile()) throw new Error("not a file");
+      const body = await readFile(file);
+      response.writeHead(200, {
+        "content-type": mime[path.extname(file)] || "application/octet-stream",
+        "cache-control": "no-store",
+        ...(frameHeaders
+          ? {
+              "x-frame-options": "DENY",
+              "content-security-policy": "frame-ancestors 'none'"
+            }
+          : {})
+      });
+      response.end(body);
+    } catch {
+      response.writeHead(404, { "content-type": "text/plain" });
+      response.end("not found");
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({
+        url: `http://127.0.0.1:${port}/`,
+        close: () => new Promise((done) => server.close(done))
+      });
+    });
+  });
+}
+
+async function waitFor(predicate, timeout = 15000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (await predicate()) return;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+  throw new Error("Timed out waiting for condition");
+}
+
+const demoServer = await startServer();
+const framedServer = await startServer({ frameHeaders: true });
+const profile = await mkdtemp(path.join(os.tmpdir(), "responsive-lens-e2e-"));
+let context;
+
+try {
+  context = await chromium.launchPersistentContext(profile, {
+    headless: false,
+    viewport: { width: 2400, height: 1100 },
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      "--force-device-scale-factor=1"
+    ]
+  });
+
+  let worker = context.serviceWorkers()[0];
+  if (!worker) worker = await context.waitForEvent("serviceworker", { timeout: 15000 });
+  const extensionId = new URL(worker.url()).host;
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto(`chrome-extension://${extensionId}/viewer.html?url=${encodeURIComponent(demoServer.url)}`);
+  await page.waitForSelector(".device.is-loaded", { timeout: 15000 });
+  await page.waitForTimeout(1200);
+
+  const devices = await page.locator(".device").count();
+  assert.equal(devices, 3, "three default viewports should render");
+  assert.equal(await page.locator(".device.is-loaded").count(), 3, "all viewports should load");
+
+  const prepared = await page.evaluate(
+    (url) => chrome.runtime.sendMessage({ type: "viewer:prepare", url }),
+    demoServer.url
+  );
+  assert.equal(prepared.scope, "tab", "framing rules should be scoped to the preview tab");
+  const sessionRules = await page.evaluate(() => chrome.declarativeNetRequest.getSessionRules());
+  assert.ok(
+    sessionRules.some((rule) => Array.isArray(rule.condition.tabIds)),
+    "at least one session rule should carry a tab id"
+  );
+
+  const demoFrames = page.frames().filter((frame) => frame !== page.mainFrame() && frame.url().startsWith(demoServer.url));
+  assert.equal(demoFrames.length, 3, "three preview frames");
+  const sizes = [];
+  for (const frame of demoFrames) {
+    sizes.push(await frame.evaluate(() => ({ width: innerWidth, height: innerHeight })));
+  }
+  assert.deepEqual(sizes.map((size) => size.width), [393, 820, 1280], "frames use the expected CSS widths");
+
+  await demoFrames[0].evaluate(() => window.scrollTo(0, 900));
+  await page.waitForTimeout(1400);
+  const ratios = [];
+  for (const frame of demoFrames) {
+    ratios.push(await frame.evaluate(() => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      return max > 0 ? scrollY / max : 0;
+    }));
+  }
+  for (const ratio of ratios.slice(1)) {
+    assert.ok(Math.abs(ratio - ratios[0]) < 0.05, `sync ratio ${ratio} should match ${ratios[0]}`);
+  }
+  assert.ok(ratios[0] > 0.1, "source frame actually scrolled");
+
+  await page.locator(".device").first().hover();
+  await page.locator(".device").first().locator(".frame-btn").first().click();
+  await page.waitForTimeout(300);
+  assert.match(await page.locator(".device").first().getAttribute("class"), /is-landscape/);
+  assert.equal(await page.locator(".device").first().locator(".device-size").textContent(), "852 × 393");
+
+  await page.locator("#add-custom").click();
+  await page.locator("#custom-name").fill("E2E Device");
+  await page.locator("#custom-width").fill("1024");
+  await page.locator("#custom-height").fill("700");
+  await page.locator("#custom-form button[type=submit]").click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator(".device").count(), 4, "custom viewport is added");
+  assert.equal(await page.locator(".preset-name", { hasText: "E2E Device" }).count(), 1);
+
+  await page.evaluate(() => chrome.storage.local.clear());
+  await page.goto(`chrome-extension://${extensionId}/viewer.html?url=${encodeURIComponent(framedServer.url)}`);
+  await page.waitForSelector(".device.is-loaded", { timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const framedFrames = page.frames().filter((frame) => frame !== page.mainFrame() && frame.url().startsWith(framedServer.url));
+  assert.equal(framedFrames.length, 3, "sites that send X-Frame-Options should still be framed");
+  const text = await framedFrames[0].evaluate(() => document.body.innerText);
+  assert.match(text, /Make room for the work/, "blocked page content is actually visible");
+
+  assert.deepEqual(errors, [], "no page errors");
+
+  if (shouldScreenshot) {
+    await page.setViewportSize({ width: 2800, height: 1150 });
+    await page.goto(`chrome-extension://${extensionId}/viewer.html?url=${encodeURIComponent(demoServer.url)}`);
+    await page.waitForSelector(".device.is-loaded", { timeout: 15000 });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: path.join(root, "docs", "screenshot.png") });
+  }
+
+  console.log("E2E passed");
+  console.log(`  extension: ${extensionId}`);
+  console.log(`  viewport widths: ${sizes.map((size) => size.width).join(", ")}`);
+  console.log(`  sync ratios: ${ratios.map((ratio) => ratio.toFixed(3)).join(", ")}`);
+  console.log("  frame headers: relaxed inside the preview tab");
+} finally {
+  if (context) await context.close();
+  await demoServer.close();
+  await framedServer.close();
+  await rm(profile, { recursive: true, force: true });
+}

@@ -1,0 +1,62 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please remove private URLs, tokens and personal data before submitting.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Search 1.0.27, Orion 0.99.130, Chrome 143...
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Responsive Lens version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Public URL that reproduces it (optional)
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors (optional)
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues first.
+          required: true
+        - label: I removed private information from this report.
+          required: true
