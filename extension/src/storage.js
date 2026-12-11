@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sync: true,
   zoomMode: "fit",
   zoom: 1,
+  sidebarCollapsed: false,
   customDevices: []
 });
 
@@ -62,6 +63,7 @@ export function sanitizeSettings(raw) {
     sync: typeof raw.sync === "boolean" ? raw.sync : defaults.sync,
     zoomMode: raw.zoomMode === "manual" ? "manual" : "fit",
     zoom: Number.isFinite(zoom) ? Math.min(1.5, Math.max(0.2, zoom)) : defaults.zoom,
+    sidebarCollapsed: typeof raw.sidebarCollapsed === "boolean" ? raw.sidebarCollapsed : defaults.sidebarCollapsed,
     customDevices
   };
 

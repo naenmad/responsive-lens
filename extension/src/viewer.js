@@ -46,6 +46,9 @@ const customName = $("#custom-name");
 const customWidth = $("#custom-width");
 const customHeight = $("#custom-height");
 const aboutDialog = $("#about-dialog");
+const workspace = $(".workspace");
+const sidebarToggle = $("#toggle-sidebar");
+const versionLabel = $(".version");
 
 const state = {
   settings: null,
@@ -156,6 +159,13 @@ function sendMessage(payload) {
 
 async function init() {
   state.settings = await loadSettings();
+  if (versionLabel && typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest) {
+    try {
+      versionLabel.textContent = chrome.runtime.getManifest().version;
+    } catch {
+      // Leave the static version when the manifest is unavailable.
+    }
+  }
   bindEvents();
   renderSidebar();
   updateChrome();
@@ -210,6 +220,13 @@ function bindEvents() {
   });
 
   aboutButton.addEventListener("click", () => aboutDialog.showModal());
+
+  sidebarToggle.addEventListener("click", () => {
+    state.settings.sidebarCollapsed = !state.settings.sidebarCollapsed;
+    applySidebarChrome();
+    scheduleSave();
+    window.requestAnimationFrame(applyScales);
+  });
 
   addCustom.addEventListener("click", () => {
     customName.value = "";
@@ -723,6 +740,14 @@ function updateChrome() {
   syncToggle.setAttribute("aria-checked", state.settings.sync ? "true" : "false");
   updateZoomChrome();
   updateSyncChrome();
+  applySidebarChrome();
+}
+
+function applySidebarChrome() {
+  const collapsed = !!state.settings.sidebarCollapsed;
+  workspace.classList.toggle("is-sidebar-collapsed", collapsed);
+  sidebarToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  sidebarToggle.classList.toggle("is-active", collapsed);
 }
 
 function updateZoomChrome() {
@@ -907,6 +932,8 @@ function onKeyDown(event) {
     stepZoom(0.05);
   } else if (event.key === "-" || event.key === "_") {
     stepZoom(-0.05);
+  } else if (event.key === "[") {
+    sidebarToggle.click();
   }
 }
 

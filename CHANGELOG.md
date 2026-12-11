@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] — 2026-12-11
+
+### Added
+
+- **Collapsible devices sidebar.** A toolbar toggle (or `[`) hides the device list so the viewports use the full window. The state is remembered between sessions.
+
 ## [0.2.1] — 2026-12-11
 
 ### Added

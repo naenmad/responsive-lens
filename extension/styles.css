@@ -299,6 +299,16 @@ svg {
   min-height: 0;
 }
 
+.workspace.is-sidebar-collapsed .sidebar {
+  display: none;
+}
+
+.sidebar-toggle.is-active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .sidebar {
   display: flex;
   flex: none;

@@ -10,6 +10,7 @@ test("missing or broken settings fall back to defaults", () => {
     assert.equal(settings.devices.length, DEFAULT_SETTINGS.devices.length);
     assert.equal(settings.sync, true);
     assert.equal(settings.zoomMode, "fit");
+    assert.equal(settings.sidebarCollapsed, false);
   }
 });
 
@@ -55,6 +56,12 @@ test("zoom and URL are sanitized", () => {
   assert.equal(sanitizeSettings({ zoomMode: "weird" }).zoomMode, "fit");
   assert.equal(sanitizeSettings({ url: "javascript:alert(1)" }).url, "");
   assert.equal(sanitizeSettings({ url: "https://example.com" }).url, "https://example.com");
+});
+
+test("sidebar collapse is a boolean and defaults to expanded", () => {
+  assert.equal(sanitizeSettings({}).sidebarCollapsed, false);
+  assert.equal(sanitizeSettings({ sidebarCollapsed: true }).sidebarCollapsed, true);
+  assert.equal(sanitizeSettings({ sidebarCollapsed: "yes" }).sidebarCollapsed, false);
 });
 
 test("sanitizeSettings does not mutate its input", () => {

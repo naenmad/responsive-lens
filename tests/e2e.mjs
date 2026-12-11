@@ -108,6 +108,15 @@ try {
     "at least one session rule should carry a tab id"
   );
 
+  assert.equal(await page.locator(".sidebar").isVisible(), true, "sidebar starts expanded");
+  await page.locator("#toggle-sidebar").click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator(".sidebar").isVisible(), false, "sidebar collapses");
+  assert.equal(await page.locator("#toggle-sidebar").getAttribute("aria-expanded"), "false");
+  await page.locator("#toggle-sidebar").click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator(".sidebar").isVisible(), true, "sidebar expands again");
+
   const demoFrames = page.frames().filter((frame) => frame !== page.mainFrame() && frame.url().startsWith(demoServer.url));
   assert.equal(demoFrames.length, 3, "three preview frames");
   const sizes = [];

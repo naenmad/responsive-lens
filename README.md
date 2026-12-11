@@ -31,6 +31,7 @@ No account. No build step. No analytics. MIT licensed.
 - **Real multi-viewport previews** — each device is a real iframe at its CSS viewport size, not a fake resize.
 - **22 device presets** across phones, tablets, laptops and desktops, plus unlimited custom sizes.
 - **Device shells** with notches, dynamic islands, tablet cameras and browser chrome.
+- **Collapsible sidebar** — hide the device list (or press `[`) to give the viewports the whole window.
 - **Rotate, zoom, fit** — fit everything to the window or inspect at 100% and scroll.
 - **Proportional sync scrolling** — scroll one viewport, and the others follow.
 - **Pop out** any viewport into a window sized for that device when a site refuses to be framed.
@@ -80,6 +81,7 @@ You can also **right-click anywhere on a page** (or on a link) and choose **Open
 | `/` | Focus the URL bar |
 | `R` | Reload all frames |
 | `S` | Toggle sync scroll |
+| `[` | Show or hide the devices sidebar |
 | `+` / `−` | Zoom in / out |
 | `0` | Fit to height |
 | `Esc` | Close a dialog |
