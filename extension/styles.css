@@ -1129,7 +1129,6 @@ kbd {
 
 .shell--phone,
 .shell--tablet {
-  --screen-radius: 38px;
   background:
     linear-gradient(145deg, #40454d 0%, #1b1e22 18%, #0b0c0e 48%, #24282d 82%, #3a3f46 100%);
   box-shadow:
@@ -1139,12 +1138,26 @@ kbd {
 }
 
 .shell--phone {
+  --screen-radius: 46px;
   border-radius: calc(var(--screen-radius) + var(--pad));
+  background:
+    linear-gradient(150deg, #6d727b 0%, #2b2f35 7%, #0a0b0d 24%, #08090a 58%, #101216 84%, #565b63 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.22),
+    inset 0 0 0 5px #0b0c0e,
+    0 40px 72px -30px rgba(0, 0, 0, 0.95),
+    0 6px 16px rgba(0, 0, 0, 0.55);
 }
 
 .shell--tablet {
-  --screen-radius: 21px;
+  --screen-radius: 22px;
   border-radius: calc(var(--screen-radius) + var(--pad));
+}
+
+.shell--phone .screen {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .shell--phone::before,
@@ -1239,7 +1252,7 @@ kbd {
 
 .cutout {
   position: absolute;
-  z-index: 4;
+  z-index: 6;
   background: #000;
 }
 
@@ -1285,16 +1298,158 @@ kbd {
   position: absolute;
   bottom: calc(var(--pad) + 6px);
   left: 50%;
-  z-index: 4;
+  z-index: 6;
   width: 112px;
   height: 4px;
   border-radius: 4px;
-  background: rgba(10, 12, 14, 0.42);
+  background: rgba(10, 12, 14, 0.55);
   transform: translateX(-50%);
 }
 
-.device.is-landscape .cutout,
-.device.is-landscape .home-bar {
+/* Faux iOS status bar and Safari chrome, stacked above and below the iframe. */
+
+.shell--phone .screen {
+  height: var(--screen-h);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.phone-top,
+.phone-bottom {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(#fbfbfc, #eceef1);
+}
+
+.phone-top {
+  height: var(--top-h);
+  border-radius: var(--screen-radius) var(--screen-radius) 0 0;
+}
+
+.phone-bottom {
+  height: var(--bottom-h);
+  border-radius: 0 0 var(--screen-radius) var(--screen-radius);
+  background: linear-gradient(#eceef1, #fbfbfc);
+}
+
+.status-bar {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 11px 26px 0;
+  color: #1b1d21;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-icons svg {
+  height: 12px;
+  color: currentColor;
+}
+
+.status-icons svg:nth-child(1) { width: 16px; }
+.status-icons svg:nth-child(2) { width: 14px; }
+.status-icons svg:nth-child(3) { width: 22px; }
+
+.safari-top,
+.safari-bottom {
+  display: flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  margin: 0 10px;
+  border-radius: 16px;
+  background: rgba(118, 124, 134, 0.13);
+  color: #3a3f46;
+}
+
+.safari-top {
+  justify-content: center;
+  height: 44px;
+  padding: 0 12px;
+}
+
+.safari-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 13px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(118, 124, 134, 0.16);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.safari-secure {
+  display: flex;
+  flex: none;
+}
+
+.safari-secure svg {
+  width: 11px;
+  height: 11px;
+}
+
+.safari-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.safari-bottom {
+  justify-content: space-around;
+  height: 44px;
+  padding: 0 16px;
+}
+
+.safari-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.safari-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.phone-bottom .home-bar {
+  position: static;
+  flex: none;
+  margin: 4px auto 0;
+  background: #0a0c0e;
+  opacity: 0.85;
+  transform: none;
+}
+
+.phone-top .cutout--island { top: 9px; }
+.phone-top .cutout--notch { top: 0; }
+.phone-top .cutout--punch { top: 13px; }
+.phone-top .cutout--camera { top: 13px; }
+
+.device.is-landscape .cutout {
   display: none;
 }
 

@@ -28,9 +28,10 @@ No account. No build step. No analytics. MIT licensed.
 
 ## Features
 
-- **Real multi-viewport previews** — each device is a real iframe at its CSS viewport size, not a fake resize.
+- **Real multi-viewport previews** — each device is a real iframe at its CSS width, not a fake resize. On phones the height is the usable screen area below the status bar and browser toolbar, matching Safari.
 - **22 device presets** across phones, tablets, laptops and desktops, plus unlimited custom sizes.
-- **Device shells** with notches, dynamic islands, tablet cameras and browser chrome.
+- **Realistic device shells** — phones get a faux iOS status bar (time, signal, Wi‑Fi, battery), a translucent Safari-style address pill, a bottom toolbar, and a metallic bezel with a notch or Dynamic Island. Laptops and desktops get browser chrome.
+- **Screenshot button** — capture a viewport and download a PNG named after the device and its size (Chromium-based browsers; see limitations).
 - **Collapsible sidebar** — hide the device list (or press `[`) to give the viewports the whole window.
 - **Rotate, zoom, fit** — fit everything to the window or inspect at 100% and scroll.
 - **Proportional sync scrolling** — scroll one viewport, and the others follow.
@@ -70,7 +71,8 @@ If you downloaded a release ZIP, unzip it and load the unzipped folder as an unp
 3. Pick devices from the sidebar. Click a selected device again to remove it.
 4. Use **Sync scroll** to compare sections across viewports.
 5. Use **Fit** to fit viewports to the window, or `+` / `−` to zoom.
-6. If a site stays blank in a frame, click the **pop-out** button on that device. It opens the URL in a window sized to the device.
+6. Click the **camera** button on a device to download a screenshot of that viewport.
+7. If a site stays blank in a frame, click the **pop-out** button on that device. It opens the URL in a window sized to the device.
 
 You can also **right-click anywhere on a page** (or on a link) and choose **Open in Responsive Lens**. It opens the current page — or the link's target — in the viewer, reusing an existing viewer tab when one is open.
 
@@ -88,7 +90,7 @@ You can also **right-click anywhere on a page** (or on a link) and choose **Open
 
 ## How it works
 
-Each viewport is an `<iframe>` whose CSS width and height match the selected device. The viewer scales the frame visually with a CSS transform so tall devices fit on screen. A content script in each frame handles proportional scroll sync.
+Each viewport is an `<iframe>` whose CSS width matches the selected device. Phone shells carve a faux status bar and Safari-style toolbar out of the device height, so the iframe gets the usable screen area (the size label still shows the device's nominal resolution). The viewer scales the frame visually with a CSS transform so tall devices fit on screen. A content script in each frame handles proportional scroll sync.
 
 Some sites send `X-Frame-Options: DENY` or a `Content-Security-Policy: frame-ancestors` directive. In Chromium, the extension adds a **session-only** `declarativeNetRequest` rule that removes those framing headers for **subframe responses inside the preview tab only**. The rule is removed when the tab closes or navigates away.
 
@@ -106,7 +108,7 @@ If a Chromium-based browser's extension layer cannot scope header rules to a sin
 | `storage` | Remember devices, URL and preferences locally. |
 | `contextMenus` | Add the **Open in Responsive Lens** right-click entry. |
 | `declarativeNetRequest` | Apply the temporary framing-header rule described above. |
-| Host access (`http://*/*`, `https://*/*`) | Inject the scroll-sync content script and let the temporary rule match the previewed site. |
+| Host access (`<all_urls>`, `http://*/*`, `https://*/*`) | Inject the scroll-sync content script, match the temporary framing rule, and let `captureVisibleTab` take screenshots. Only the preview tab is captured, and only when you press the camera button. |
 
 ## Privacy
 
@@ -119,7 +121,7 @@ Responsive Lens has no server, no analytics, no accounts and no remote configura
 - **Inner scroll containers** — sync scroll follows the page window. Sites that scroll an inner `<div>` may not sync.
 - **Authentication** — some sites block their content inside cross-origin frames even when framing headers are relaxed.
 - **Rendering fidelity** — presets reproduce CSS viewport sizes, not device pixel ratio, touch events, user-agent strings or WebKit-specific quirks. It is a layout tool, not a device lab.
-- **Screenshots are not implemented yet.** This is on the roadmap.
+- **Screenshots need a Chromium-based browser.** The camera button uses `chrome.tabs.captureVisibleTab`, which WebKit's extension layer does not expose. In Search, Orion and Safari it shows a notice instead.
 - Many heavy frames at once will use memory. Remove devices you are not using.
 
 ## Development

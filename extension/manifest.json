@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Responsive Lens",
   "short_name": "Responsive Lens",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Open-source multi-viewport responsive design tester. Preview any site at phone, tablet, laptop and desktop sizes side by side.",
   "homepage_url": "https://github.com/naenmad/responsive-lens",
   "permissions": [
@@ -12,6 +12,7 @@
     "declarativeNetRequest"
   ],
   "host_permissions": [
+    "<all_urls>",
     "http://*/*",
     "https://*/*"
   ],

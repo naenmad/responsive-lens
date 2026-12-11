@@ -96,6 +96,13 @@ try {
   const devices = await page.locator(".device").count();
   assert.equal(devices, 3, "three default viewports should render");
   assert.equal(await page.locator(".device.is-loaded").count(), 3, "all viewports should load");
+  assert.equal(await page.locator(".device .status-bar").count(), 1, "the phone shows a status bar");
+  assert.equal(await page.locator(".device .safari-top").count(), 1, "the phone shows a Safari address bar");
+  assert.equal(await page.locator(".device .safari-bottom").count(), 1, "the phone shows a browser toolbar");
+  assert.ok(
+    await page.locator('.device [aria-label^="Save a screenshot"]').count() === 3,
+    "every viewport offers a screenshot button"
+  );
 
   const prepared = await page.evaluate(
     (url) => chrome.runtime.sendMessage({ type: "viewer:prepare", url }),
@@ -140,7 +147,7 @@ try {
   assert.ok(ratios[0] > 0.1, "source frame actually scrolled");
 
   await page.locator(".device").first().hover();
-  await page.locator(".device").first().locator(".frame-btn").first().click();
+  await page.locator(".device").first().locator('[aria-label^="Rotate"]').click();
   await page.waitForTimeout(300);
   assert.match(await page.locator(".device").first().getAttribute("class"), /is-landscape/);
   assert.equal(await page.locator(".device").first().locator(".device-size").textContent(), "852 × 393");

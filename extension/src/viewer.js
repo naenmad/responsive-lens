@@ -400,6 +400,9 @@ function appendFrame(entry, device) {
   const dims = orientedSize(device, entry.orientation);
   const metrics = metricsFor(device);
   const shell = shellFor(device);
+  const topInset = metrics.top || 0;
+  const bottomInset = metrics.bottom || 0;
+  const screenHeight = dims.height - topInset - bottomInset;
   const outerWidth = dims.width + metrics.pad * 2;
   const outerHeight = dims.height + metrics.pad * 2 + metrics.chrome;
 
@@ -430,6 +433,14 @@ function appendFrame(entry, device) {
     html: icon("i-external"),
     onclick: () => popoutFrame(device, entry)
   });
+  const shot = el("button", {
+    type: "button",
+    class: "frame-btn",
+    title: "Save a screenshot of this viewport",
+    "aria-label": `Save a screenshot of ${device.name}`,
+    html: icon("i-camera"),
+    onclick: () => captureFrame(article, device, entry)
+  });
   const remove = el("button", {
     type: "button",
     class: "frame-btn frame-btn--remove",
@@ -441,7 +452,7 @@ function appendFrame(entry, device) {
 
   const head = el("div", { class: "device-head" },
     el("div", { class: "device-head-main" }, name, size),
-    el("div", { class: "device-actions" }, rotate, popout, remove)
+    el("div", { class: "device-actions" }, shot, rotate, popout, remove)
   );
 
   const frame = el("div", {
@@ -449,11 +460,14 @@ function appendFrame(entry, device) {
   });
   frame.style.setProperty("--w", `${dims.width}px`);
   frame.style.setProperty("--h", `${dims.height}px`);
+  frame.style.setProperty("--screen-h", `${screenHeight}px`);
   frame.style.setProperty("--pad", `${metrics.pad}px`);
   frame.style.setProperty("--chrome-h", `${metrics.chrome}px`);
+  frame.style.setProperty("--top-h", `${topInset}px`);
+  frame.style.setProperty("--bottom-h", `${bottomInset}px`);
   frame.style.setProperty("--scale", "1");
 
-  const screen = el("div", { class: "screen" });
+  const screen = el("div", { class: `screen screen--${device.kind}` });
   const iframe = el("iframe", {
     title: `${device.name} — ${dims.width} × ${dims.height}`,
     src: state.settings.url,
@@ -492,17 +506,17 @@ function appendFrame(entry, device) {
 
   screen.append(iframe, blocked);
 
-  if (device.cutout) {
-    screen.append(el("span", { class: `cutout cutout--${device.cutout}` }));
-  }
   if (device.kind === "phone") {
-    screen.append(el("span", { class: "home-bar" }));
+    frame.append(phoneTopChrome(device.cutout), screen, phoneBottomChrome());
+  } else {
+    if (device.cutout) {
+      screen.append(el("span", { class: `cutout cutout--${device.cutout}` }));
+    }
+    if (metrics.chrome) {
+      frame.append(browserBar(device));
+    }
+    frame.append(screen);
   }
-
-  if (metrics.chrome) {
-    frame.append(browserBar(device));
-  }
-  frame.append(screen);
 
   const scaler = el("div", { class: "device-scaler" }, frame);
   article.append(head, scaler);
@@ -520,6 +534,114 @@ function browserBar() {
   );
 }
 
+// Faux iOS status bar and Safari chrome. They sit above and below the iframe,
+// carved out of the device height, so the page is never covered and the frame
+// keeps the device's real outer proportions.
+function phoneTopChrome(cutout) {
+  const parts = [];
+  if (cutout) parts.push(el("span", { class: `cutout cutout--${cutout}` }));
+  parts.push(statusBar(), safariTopBar());
+  return el("div", { class: "phone-top", "aria-hidden": "true" }, ...parts);
+}
+
+function phoneBottomChrome() {
+  return el("div", { class: "phone-bottom", "aria-hidden": "true" },
+    safariBottomBar(),
+    el("span", { class: "home-bar" })
+  );
+}
+
+function statusBar() {
+  return el("div", { class: "status-bar", "aria-hidden": "true" },
+    el("span", { class: "status-time", text: "9:41" }),
+    el("span", {
+      class: "status-icons",
+      html: `${icon("i-signal")}${icon("i-wifi")}${icon("i-battery")}`
+    })
+  );
+}
+
+function safariTopBar() {
+  return el("div", { class: "safari-top", "aria-hidden": "true" },
+    el("span", { class: "safari-pill" },
+      el("span", { class: "safari-secure", html: icon("i-lock") }),
+      el("span", { class: "safari-url", text: prettyUrl(state.settings.url) })
+    )
+  );
+}
+
+function safariBottomBar() {
+  const button = (name) => el("span", { class: "safari-btn", html: icon(name) });
+  return el("div", { class: "safari-bottom", "aria-hidden": "true" },
+    button("i-chevron-left"),
+    button("i-chevron-right"),
+    button("i-share"),
+    button("i-book"),
+    button("i-copy")
+  );
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+
+async function captureFrame(article, device, entry) {
+  if (!chrome.tabs || typeof chrome.tabs.captureVisibleTab !== "function") {
+    showToast("Screenshots need a Chromium browser. Open the viewport in a window instead.", "error");
+    return;
+  }
+  const frame = article.querySelector(".device-frame");
+  if (!frame) return;
+
+  try {
+    const tab = await chrome.tabs.getCurrent();
+    const dataUrl = await chrome.tabs.captureVisibleTab(tab && tab.windowId, { format: "png" });
+    const image = await loadImage(dataUrl);
+
+    const rect = frame.getBoundingClientRect();
+    const scaleX = image.naturalWidth / window.innerWidth;
+    const scaleY = image.naturalHeight / window.innerHeight;
+    const sx = Math.max(0, rect.left * scaleX);
+    const sy = Math.max(0, rect.top * scaleY);
+    const sw = Math.min(image.naturalWidth - sx, rect.width * scaleX);
+    const sh = Math.min(image.naturalHeight - sy, rect.height * scaleY);
+    if (sw <= 0 || sh <= 0) {
+      showToast("Scroll the viewport into view, then try again.", "error");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(sw);
+    canvas.height = Math.round(sh);
+    const context = canvas.getContext("2d");
+    context.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    const dims = orientedSize(device, entry.orientation);
+    const name = `${device.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${dims.width}x${dims.height}.png`;
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) {
+      showToast("Could not encode the screenshot.", "error");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast(`Saved ${name}`);
+  } catch {
+    showToast("Could not capture this viewport.", "error");
+  }
+}
+
 function updateFrame(article, device, entry) {
   const dims = orientedSize(device, entry.orientation);
   const metrics = metricsFor(device);
@@ -533,6 +655,7 @@ function updateFrame(article, device, entry) {
 
   frame.style.setProperty("--w", `${dims.width}px`);
   frame.style.setProperty("--h", `${dims.height}px`);
+  frame.style.setProperty("--screen-h", `${dims.height - (metrics.top || 0) - (metrics.bottom || 0)}px`);
   article._metrics = {
     outerWidth: dims.width + metrics.pad * 2,
     outerHeight: dims.height + metrics.pad * 2 + metrics.chrome

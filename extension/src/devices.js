@@ -52,11 +52,13 @@ export const ALL_DEVICES = DEVICE_GROUPS.flatMap((group) => group.devices);
 export const DEFAULT_DEVICE_IDS = ["iphone-15-pro", "ipad-air", "macbook-air-13"];
 
 export const SHELL_METRICS = {
-  phone: { pad: 12, chrome: 0 },
-  tablet: { pad: 16, chrome: 0 },
-  laptop: { pad: 0, chrome: 34 },
-  desktop: { pad: 0, chrome: 34 },
-  custom: { pad: 0, chrome: 34 }
+  // Phone chrome (status bar, address bar, toolbar) is carved out of the
+  // screen height so the device keeps its real outer proportions.
+  phone: { pad: 12, chrome: 0, top: 88, bottom: 60 },
+  tablet: { pad: 16, chrome: 0, top: 0, bottom: 0 },
+  laptop: { pad: 0, chrome: 34, top: 0, bottom: 0 },
+  desktop: { pad: 0, chrome: 34, top: 0, bottom: 0 },
+  custom: { pad: 0, chrome: 34, top: 0, bottom: 0 }
 };
 
 export function resolveDevice(id, customDevices = []) {

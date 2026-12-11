@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-11
+
+### Added
+
+- **Realistic iPhone shell.** Phones now draw a faux iOS status bar (time, signal, Wi‑Fi, battery), a translucent Safari-style address pill, a bottom browser toolbar, a refined metallic bezel and side buttons alongside the existing notch / Dynamic Island. The chrome is drawn as an overlay, so the iframe keeps its exact CSS viewport size.
+- **Screenshot button.** Every viewport has a camera button that captures the viewer tab, crops the device frame, and downloads a PNG named after the device and its size.
+
+### Changed
+
+- Added the `<all_urls>` host permission, which `captureVisibleTab` requires for screenshots.
+
+### Notes
+
+- Screenshots use `chrome.tabs.captureVisibleTab`, which WebKit browsers do not expose. In Search, Orion and Safari the button shows a notice instead; the page can still be opened in a window.
+
 ## [0.2.2] — 2026-12-11
 
 ### Added
