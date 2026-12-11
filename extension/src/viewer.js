@@ -49,6 +49,8 @@ const customHeight = $("#custom-height");
 const aboutDialog = $("#about-dialog");
 const workspace = $(".workspace");
 const sidebarToggle = $("#toggle-sidebar");
+const revealSidebar = $("#reveal-sidebar");
+const bareToggle = $("#bare-toggle");
 const versionLabel = $(".version");
 
 const state = {
@@ -229,6 +231,23 @@ function bindEvents() {
     window.requestAnimationFrame(applyScales);
   });
 
+  revealSidebar.addEventListener("click", () => {
+    state.settings.sidebarCollapsed = false;
+    applySidebarChrome();
+    scheduleSave();
+    window.requestAnimationFrame(applyScales);
+  });
+
+  bareToggle.addEventListener("click", () => {
+    state.settings.bare = !state.settings.bare;
+    // Shells are built per frame, so the frames have to be rebuilt. Reuse the
+    // same URL and entries; only the chrome around the iframes changes.
+    rerenderFrames();
+    updateChrome();
+    scheduleSave();
+    showToast(state.settings.bare ? "Bare mode: device chrome hidden." : "Device chrome shown.");
+  });
+
   addCustom.addEventListener("click", () => {
     customName.value = "";
     customWidth.value = "800";
@@ -399,9 +418,10 @@ function renderFrames() {
 
 function appendFrame(entry, device) {
   const dims = orientedSize(device, entry.orientation);
-  const metrics = metricsFor(device);
-  const chrome = chromeFor(device);
-  const shell = shellFor(device);
+  const bare = !!state.settings.bare;
+  const metrics = bare ? { shell: "bare", pad: 0 } : metricsFor(device);
+  const chrome = bare ? { style: "bare", top: 0, bottom: 0 } : chromeFor(device);
+  const shell = bare ? "bare" : shellFor(device);
   const topInset = chrome.top || 0;
   const bottomInset = chrome.bottom || 0;
   const screenHeight = dims.height - topInset - bottomInset;
@@ -507,8 +527,8 @@ function appendFrame(entry, device) {
 
   screen.append(iframe, blocked);
 
-  const topChrome = buildTopChrome(device, chrome.style);
-  const bottomChrome = buildBottomChrome(chrome.style);
+  const topChrome = bare ? null : buildTopChrome(device, chrome.style);
+  const bottomChrome = bare ? null : buildBottomChrome(chrome.style);
   if (topChrome) frame.append(topChrome);
   frame.append(screen);
   if (bottomChrome) frame.append(bottomChrome);
@@ -923,9 +943,28 @@ function presetRow(device, custom) {
   return row;
 }
 
+// Rebuild every viewport in place, keeping its device and orientation. Used
+// when a setting changes the shell itself (bare mode).
+function rerenderFrames() {
+  const entries = state.settings.devices.slice();
+  state.blockTimers.forEach((timer) => window.clearTimeout(timer));
+  state.blockTimers.clear();
+  frames.replaceChildren();
+  for (const entry of entries) {
+    const device = resolveDevice(entry.id, state.settings.customDevices);
+    if (device) appendFrame(entry, device);
+  }
+  updateCounts();
+  updateEmptyState();
+  applyScales();
+  refreshStatus();
+  armStatusTimeout();
+}
+
 function updateChrome() {
   selectedCount.textContent = String(state.settings.devices.length);
   syncToggle.setAttribute("aria-checked", state.settings.sync ? "true" : "false");
+  bareToggle.setAttribute("aria-checked", state.settings.bare ? "true" : "false");
   updateZoomChrome();
   updateSyncChrome();
   applySidebarChrome();
@@ -935,7 +974,9 @@ function applySidebarChrome() {
   const collapsed = !!state.settings.sidebarCollapsed;
   workspace.classList.toggle("is-sidebar-collapsed", collapsed);
   sidebarToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-  sidebarToggle.classList.toggle("is-active", collapsed);
+  sidebarToggle.setAttribute("title", collapsed ? "Show devices panel ([)" : "Hide devices panel ([)");
+  sidebarToggle.setAttribute("aria-label", collapsed ? "Show devices panel" : "Hide devices panel");
+  revealSidebar.hidden = !collapsed;
 }
 
 function updateZoomChrome() {
@@ -1057,12 +1098,13 @@ function onFrameScroll(event) {
   if (performance.now() < state.suppressScrollUntil) return;
 
   const ratio = Number(data.ratio);
-  if (!Number.isFinite(ratio)) return;
+  const anchor = data.anchor && typeof data.anchor === "object" ? data.anchor : null;
+  if (!Number.isFinite(ratio) && !anchor) return;
 
   state.suppressScrollUntil = performance.now() + 180;
   for (const iframe of frames.querySelectorAll("iframe")) {
     if (iframe === source) continue;
-    postToFrame(iframe, "scroll", { ratio });
+    postToFrame(iframe, "scroll", anchor ? { ratio, anchor } : { ratio });
   }
 }
 
@@ -1122,6 +1164,8 @@ function onKeyDown(event) {
     stepZoom(-0.05);
   } else if (event.key === "[") {
     sidebarToggle.click();
+  } else if (event.key === "b" || event.key === "B") {
+    bareToggle.click();
   }
 }
 

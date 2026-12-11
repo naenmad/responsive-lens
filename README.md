@@ -32,7 +32,8 @@ No account. No build step. No analytics. MIT licensed.
 - **22 device presets** across phones, tablets, laptops and desktops, plus unlimited custom sizes.
 - **Per-platform device shells** — iPhones draw an iOS status bar, Dynamic Island or notch, a Safari address pill and a bottom toolbar. Android phones draw a punch-hole status bar, a Chrome omnibox, a tab counter and the Android gesture bar. iPads and Android tablets get their own status bar and browser toolbar, and laptops/desktops get a monitor bezel plus a real macOS Safari or Windows Chrome window (tabs, omnibox and window controls).
 - **Screenshot button** — capture a viewport and download a PNG named after the device and its size (Chromium-based browsers; see limitations).
-- **Collapsible sidebar** — hide the device list (or press `[`) to give the viewports the whole window.
+- **Collapsible sidebar** — hide the device list with the button in the sidebar header, or the floating button that replaces it (or press `[`), to give the viewports the whole window.
+- **Bare mode** — hide every device shell — status bar, browser chrome, bezel and side buttons — so each viewport is just the page at the device's exact CSS size (or press `B`).
 - **Rotate, zoom, fit** — fit everything to the window or inspect at 100% and scroll.
 - **Proportional sync scrolling** — scroll one viewport, and the others follow.
 - **Pop out** any viewport into a window sized for that device when a site refuses to be framed.
@@ -84,6 +85,7 @@ You can also **right-click anywhere on a page** (or on a link) and choose **Open
 | `R` | Reload all frames |
 | `S` | Toggle sync scroll |
 | `[` | Show or hide the devices sidebar |
+| `B` | Toggle bare mode (hide device chrome) |
 | `+` / `−` | Zoom in / out |
 | `0` | Fit to height |
 | `Esc` | Close a dialog |

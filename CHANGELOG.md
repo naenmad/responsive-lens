@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-12-11
+
+### Added
+
+- **Bare mode.** Hide every device shell — status bar, Safari / Chrome chrome, monitor bezel, side buttons and the padding around the screen — so each viewport shows only the page, at the device's exact CSS width and height. Toggle it with the **Bare** switch in the stage bar or press `B`. The choice is remembered.
+- A floating **show panel** button appears in the corner when the devices sidebar is hidden.
+
+### Changed
+
+- The sidebar hide button moved from the top bar into the sidebar header, next to the **Devices** title, so the control sits where the panel is.
+- **Sync scroll now follows content, not scroll percentage.** Previously every viewport was scrolled to the same *fraction* of its own page height (`scrollY / maxScroll`), which drifts badly once a layout reflows: a 3-column card grid is ~3× taller at phone width, so 50% down the desktop page landed elsewhere on mobile. The content script now reports a structural anchor — a tag path (`SECTION[3] > DIV[1] > DIV[2] > LI[0]`) plus a fractional position inside that element — and every follower resolves the same path and scrolls to the matching spot. Scrolling to the gallery on desktop now shows the gallery on the phone too. A scroll ratio is still sent as a fallback for when the anchored element cannot be found (lazy content, different document).
+- The About dialog was redesigned with a hero, feature cards, an accent note, a shortcut grid and a footer; the header now has proper padding and the static version fallback matches the release.
+
+### Fixed
+
+- The About dialog header was missing its horizontal padding, so the title and the close button sat flush against the dialog edges.
+- The static version fallback said `0.1.0`; it now matches the current release.
+- Sync scroll no longer blanked out when a frame's anchor element was missing; it falls back to the scroll ratio.
+
 ## [0.4.0] — 2026-12-11
 
 ### Added

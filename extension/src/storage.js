@@ -10,6 +10,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   zoomMode: "fit",
   zoom: 1,
   sidebarCollapsed: false,
+  // "bare" hides the device shells (status bar, browser chrome, bezel) so the
+  // viewport shows only the page, at the device's exact CSS size.
+  bare: false,
   customDevices: []
 });
 
@@ -64,6 +67,7 @@ export function sanitizeSettings(raw) {
     zoomMode: raw.zoomMode === "manual" ? "manual" : "fit",
     zoom: Number.isFinite(zoom) ? Math.min(1.5, Math.max(0.2, zoom)) : defaults.zoom,
     sidebarCollapsed: typeof raw.sidebarCollapsed === "boolean" ? raw.sidebarCollapsed : defaults.sidebarCollapsed,
+    bare: typeof raw.bare === "boolean" ? raw.bare : defaults.bare,
     customDevices
   };
 

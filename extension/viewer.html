@@ -85,6 +85,10 @@
       <rect x="3" y="4" width="18" height="16" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
       <path d="M9 4v16" stroke="currentColor" stroke-width="1.7"/>
     </symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24">
+      <path d="M7 3v11a2 2 0 0 0 2 2h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      <path d="M3 7h11a2 2 0 0 1 2 2v11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24">
       <path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
@@ -144,9 +148,6 @@
       </form>
 
       <div class="top-actions">
-        <button type="button" id="toggle-sidebar" class="icon-btn sidebar-toggle" aria-expanded="true" aria-controls="device-sidebar" title="Toggle devices panel ([)" aria-label="Toggle devices panel">
-          <svg><use href="#i-sidebar"/></svg>
-        </button>
         <button type="button" id="reload" class="tool-btn" title="Reload all frames (R)" aria-label="Reload all frames">
           <svg><use href="#i-reload"/></svg><span>Reload</span>
         </button>
@@ -160,9 +161,14 @@
       <aside class="sidebar" id="device-sidebar">
         <div class="sidebar-head">
           <div class="sidebar-title">Devices <span id="selected-count" class="count-pill">3</span></div>
-          <button type="button" id="add-custom" class="text-btn">
-            <svg><use href="#i-plus"/></svg> Custom
-          </button>
+          <div class="sidebar-head-actions">
+            <button type="button" id="add-custom" class="text-btn">
+              <svg><use href="#i-plus"/></svg> Custom
+            </button>
+            <button type="button" id="toggle-sidebar" class="icon-btn sidebar-toggle" aria-expanded="true" aria-controls="device-sidebar" title="Hide devices panel ([)" aria-label="Hide devices panel">
+              <svg><use href="#i-sidebar"/></svg>
+            </button>
+          </div>
         </div>
 
         <label class="filter">
@@ -183,6 +189,9 @@
       </aside>
 
       <main class="stage">
+        <button type="button" id="reveal-sidebar" class="reveal-sidebar" title="Show devices panel ([)" aria-label="Show devices panel" hidden>
+          <svg><use href="#i-sidebar"/></svg>
+        </button>
         <div class="stage-bar">
           <div class="stage-meta">
             <span id="viewport-count">0 viewports</span>
@@ -194,6 +203,12 @@
             <button type="button" id="sync-toggle" class="toggle" role="switch" aria-checked="true" title="Sync scrolling (S)">
               <svg><use href="#i-sync"/></svg>
               <span class="toggle-label">Sync scroll</span>
+              <span class="switch" aria-hidden="true"><span></span></span>
+            </button>
+
+            <button type="button" id="bare-toggle" class="toggle" role="switch" aria-checked="false" title="Hide device chrome — show only the page (B)">
+              <svg><use href="#i-crop"/></svg>
+              <span class="toggle-label">Bare</span>
               <span class="switch" aria-hidden="true"><span></span></span>
             </button>
 
@@ -266,11 +281,12 @@
     </form>
   </dialog>
 
-  <dialog id="about-dialog" class="dialog">
-    <div class="dialog-head">
-      <div>
-        <h2>Responsive Lens <span class="version">0.1.0</span></h2>
-        <p>A small, open-source multi-viewport tester.</p>
+  <dialog id="about-dialog" class="dialog dialog--about">
+    <div class="about-hero">
+      <span class="brand-mark about-mark"><svg><use href="#i-logo"/></svg></span>
+      <div class="about-hero-text">
+        <h2>Responsive Lens <span class="version">0.5.0</span></h2>
+        <p>See your site at every size. An open-source multi-viewport tester for Chrome and WebKit.</p>
       </div>
       <button type="button" class="icon-btn dialog-close" data-close-dialog aria-label="Close">
         <svg><use href="#i-close"/></svg>
@@ -278,28 +294,44 @@
     </div>
 
     <div class="about-body">
-      <div class="about-item">
-        <strong>How it works</strong>
-        <p>Each viewport is a real browser frame at the device's CSS size. Frame headers are relaxed only for the site in the current preview tab, never globally.</p>
+      <div class="about-grid">
+        <section class="about-card">
+          <h3>Real viewports</h3>
+          <p>Every viewport is a real browser frame at the device's CSS size, with platform-accurate status bars and browser chrome. Headers are relaxed only for the site in the current preview tab — never globally.</p>
+        </section>
+        <section class="about-card">
+          <h3>Nothing leaves your browser</h3>
+          <p>No analytics, accounts or external services. The only requests are the sites you choose to preview, and your setup stays in <code>chrome.storage.local</code>.</p>
+        </section>
       </div>
-      <div class="about-item">
-        <strong>Privacy</strong>
-        <p>No analytics, accounts or external services. The only requests are the sites you choose to preview. Settings live in <code>chrome.storage.local</code>.</p>
-      </div>
-      <div class="about-item">
-        <strong>Known limits</strong>
-        <p>Sites with frame-busting JavaScript, or pages that scroll an inner container instead of the window, can behave differently. Use the pop-out button when a page refuses to embed.</p>
-      </div>
-      <div class="about-item">
-        <strong>Shortcuts</strong>
-        <p><kbd>/</kbd> URL <span class="sep">·</span> <kbd>R</kbd> reload <span class="sep">·</span> <kbd>S</kbd> sync <span class="sep">·</span> <kbd>[</kbd> sidebar <span class="sep">·</span> <kbd>+</kbd><kbd>−</kbd> zoom <span class="sep">·</span> <kbd>0</kbd> fit</p>
-      </div>
+
+      <section class="about-note">
+        <svg aria-hidden="true"><use href="#i-info"/></svg>
+        <p><strong>Heads up.</strong> Sites that use frame-busting JavaScript, or scroll an inner container instead of the window, can behave differently. When a page refuses to embed, use its <em>pop out</em> button to open it in a device-sized window.</p>
+      </section>
+
+      <section class="about-shortcuts">
+        <h3>Keyboard shortcuts</h3>
+        <dl class="about-keys">
+          <div><dt><kbd>/</kbd></dt><dd>Focus URL</dd></div>
+          <div><dt><kbd>R</kbd></dt><dd>Reload frames</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>Sync scroll</dd></div>
+          <div><dt><kbd>[</kbd></dt><dd>Toggle sidebar</dd></div>
+          <div><dt><kbd>B</kbd></dt><dd>Bare mode</dd></div>
+          <div><dt><kbd>+</kbd><kbd>−</kbd></dt><dd>Zoom</dd></div>
+          <div><dt><kbd>0</kbd></dt><dd>Fit to height</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <footer class="about-footer">
       <div class="about-links">
         <a href="https://github.com/naenmad/responsive-lens" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://github.com/naenmad/responsive-lens/issues" target="_blank" rel="noreferrer">Report an issue</a>
-        <span>MIT licensed</span>
+        <a href="https://github.com/naenmad/responsive-lens/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT license</a>
       </div>
-    </div>
+      <button type="button" class="btn btn--primary" data-close-dialog>Done</button>
+    </footer>
   </dialog>
 
   <script type="module" src="src/viewer.js"></script>

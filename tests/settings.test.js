@@ -64,6 +64,15 @@ test("sidebar collapse is a boolean and defaults to expanded", () => {
   assert.equal(sanitizeSettings({ sidebarCollapsed: "yes" }).sidebarCollapsed, false);
 });
 
+test("bare mode is a boolean and defaults to showing device chrome", () => {
+  assert.equal(sanitizeSettings({}).bare, false);
+  assert.equal(sanitizeSettings({ bare: true }).bare, true);
+  assert.equal(sanitizeSettings({ bare: 1 }).bare, false);
+  assert.equal(sanitizeSettings({ bare: null }).bare, false);
+  // Defaults never leak a truthy value when settings are missing entirely.
+  assert.equal(sanitizeSettings(null).bare, false);
+});
+
 test("sanitizeSettings does not mutate its input", () => {
   const raw = { devices: [{ id: "iphone-15-pro", orientation: "landscape" }], zoom: 0.9 };
   const copy = JSON.parse(JSON.stringify(raw));
